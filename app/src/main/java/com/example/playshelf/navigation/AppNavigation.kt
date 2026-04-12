@@ -3,11 +3,13 @@ package com.example.playshelf.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.playshelf.MainScreenWithDrawer
+import com.example.playshelf.data.AppDatabase
 import com.example.playshelf.screens.LoginScreen
 import com.example.playshelf.screens.RegistrationScreen
 import com.example.playshelf.screens.WelcomeScreen
@@ -80,8 +82,9 @@ fun AppNavigation(authViewModel: AuthViewModel) {
         }
         
         composable("listy") {
+            val database = AppDatabase.getDatabase(LocalContext.current)
             MainScreenWithDrawer(navController = navController, authViewModel = authViewModel) {
-                ListyPage()
+                ListyPage(navController = navController, database = database)
             }
         }
         
