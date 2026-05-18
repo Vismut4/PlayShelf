@@ -25,4 +25,7 @@ interface MediaListItemDao {
 
     @Query("DELETE FROM media_list_items WHERE listId = :listId")
     suspend fun deleteItemsByListId(listId: Long)
+
+    @Query("SELECT * FROM media_list_items WHERE isFavorite = 1")
+    fun getAllFavoriteItems(): Flow<List<MediaListItem>>
 }

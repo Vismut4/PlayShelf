@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [User::class, MediaList::class, MediaListItem::class], version = 2, exportSchema = false)
+@Database(entities = [User::class, MediaList::class, MediaListItem::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun mediaListDao(): MediaListDao
@@ -28,6 +28,23 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE media_list_items ADD COLUMN posterUrl TEXT"
+                )
+                database.execSQL(
+                    "ALTER TABLE media_list_items ADD COLUMN rating INTEGER"
+                )
+                database.execSQL(
+                    "ALTER TABLE media_list_items ADD COLUMN year TEXT"
+                )
+                database.execSQL(
+                    "ALTER TABLE media_list_items ADD COLUMN tmdbId INTEGER"
+                )
+            }
+        }
+
         fun getDatabase(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -35,6 +52,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "playshelf_database"
                 )
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .fallbackToDestructiveMigration()
                 .build()
                 INSTANCE = instance

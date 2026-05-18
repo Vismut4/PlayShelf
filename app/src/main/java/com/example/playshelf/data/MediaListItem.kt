@@ -11,7 +11,11 @@ data class MediaListItem(
     val title: String,
     val genre: String,
     val type: MediaType,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val posterUrl: String? = null,
+    val rating: Int? = null,
+    val year: String? = null,
+    val tmdbId: Int? = null
 )
 
 enum class MediaType {

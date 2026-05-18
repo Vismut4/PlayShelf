@@ -19,6 +19,8 @@ fun EditListItemDialog(
     var genre by remember { mutableStateOf(item.genre) }
     var selectedType by remember { mutableStateOf(item.type) }
     var isFavorite by remember { mutableStateOf(item.isFavorite) }
+    var rating by remember { mutableStateOf(item.rating?.toString() ?: "") }
+    var year by remember { mutableStateOf(item.year ?: "") }
     
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -52,6 +54,30 @@ fun EditListItemDialog(
                     value = genre,
                     onValueChange = { genre = it },
                     label = { Text("Gatunek") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                OutlinedTextField(
+                    value = year,
+                    onValueChange = { year = it },
+                    label = { Text("Rok") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                
+                Spacer(modifier = Modifier.height(12.dp))
+                
+                OutlinedTextField(
+                    value = rating,
+                    onValueChange = { 
+                        if (it.isEmpty() || it.all { char -> char.isDigit() }) {
+                            rating = it
+                        }
+                    },
+                    label = { Text("Ocena (1-10)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -119,11 +145,16 @@ fun EditListItemDialog(
                     Button(
                         onClick = { 
                             if (title.isNotBlank() && genre.isNotBlank()) {
+                                val ratingValue = rating.toIntOrNull()?.let { 
+                                    if (it in 1..10) it else null 
+                                }
                                 val updatedItem = item.copy(
                                     title = title,
                                     genre = genre,
                                     type = selectedType,
-                                    isFavorite = isFavorite
+                                    isFavorite = isFavorite,
+                                    rating = ratingValue,
+                                    year = year.takeIf { it.isNotBlank() }
                                 )
                                 onItemUpdated(updatedItem)
                             }

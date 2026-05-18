@@ -76,8 +76,9 @@ fun AppNavigation(authViewModel: AuthViewModel) {
         }
         
         composable("ulubione") {
+            val database = AppDatabase.getDatabase(LocalContext.current)
             MainScreenWithDrawer(navController = navController, authViewModel = authViewModel) {
-                UlubionePage()
+                UlubionePage(database = database)
             }
         }
         

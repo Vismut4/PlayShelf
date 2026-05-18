@@ -19,6 +19,17 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        
+        // Read TMDB API key from local.properties (via root project)
+        val tmdbApiKey = rootProject.ext.get("tmdb.api.key") as? String ?: ""
+        buildConfigField("String", "TMDB_API_KEY", "\"$tmdbApiKey\"")
+        
+        // Read IGDB API keys from local.properties (via root project)
+        val igdbClientId = rootProject.ext.get("igdb.client.id") as? String ?: ""
+        buildConfigField("String", "IGDB_CLIENT_ID", "\"$igdbClientId\"")
+        
+        val igdbClientSecret = rootProject.ext.get("igdb.client.secret") as? String ?: ""
+        buildConfigField("String", "IGDB_CLIENT_SECRET", "\"$igdbClientSecret\"")
     }
 
     buildTypes {
@@ -39,6 +50,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -61,7 +73,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     implementation("androidx.navigation:navigation-compose:2.9.5")
-    implementation("androidx.compose.runtime:runtime-livedata")
     
     // Room dependencies
     implementation("androidx.room:room-runtime:2.6.1")
@@ -70,4 +81,11 @@ dependencies {
     
     // ViewModel dependencies
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.6.1")
+    
+    // Retrofit for API calls
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    
+    // Coil for image loading
+    implementation("io.coil-kt:coil-compose:2.5.0")
 }

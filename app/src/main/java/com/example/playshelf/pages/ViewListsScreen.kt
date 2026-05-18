@@ -1,5 +1,6 @@
 package com.example.playshelf.pages
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,10 +11,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.rememberAsyncImagePainter
 import com.example.playshelf.viewmodel.MediaListViewModel
 
 @Composable
@@ -21,9 +24,9 @@ fun ViewListsScreen(
     viewModel: MediaListViewModel,
     onDismiss: () -> Unit
 ) {
-    val lists by viewModel.allLists.observeAsState(emptyList())
-    val selectedList by viewModel.selectedList.observeAsState(null)
-    val listItems by viewModel.currentListItems.observeAsState(emptyList())
+    val lists by viewModel.allLists.collectAsStateWithLifecycle(initialValue = emptyList())
+    val selectedList by viewModel.selectedList.collectAsStateWithLifecycle(initialValue = null)
+    val listItems by viewModel.currentListItems.collectAsStateWithLifecycle(initialValue = emptyList())
     
     var showEditListDialog by remember { mutableStateOf(false) }
     var showAddItemDialog by remember { mutableStateOf(false) }
@@ -128,6 +131,9 @@ fun ViewListsScreen(
                                 },
                                 onToggleFavorite = { 
                                     viewModel.toggleFavorite(item)
+                                },
+                                onRatingChange = { rating ->
+                                    viewModel.updateRating(item, rating)
                                 }
                             )
                         }
@@ -150,15 +156,19 @@ fun ViewListsScreen(
     }
     
     if (showAddItemDialog && selectedList != null) {
-        AddItemDialog(
+        SearchItemDialog(
             onDismiss = { showAddItemDialog = false },
-            onItemAdded = { title, genre, type, isFavorite ->
+            onItemAdded = { title, genre, type, posterUrl, year, tmdbId ->
                 viewModel.addListItem(
                     listId = selectedList!!.id,
                     title = title,
                     genre = genre,
                     type = type,
-                    isFavorite = isFavorite
+                    isFavorite = false,
+                    posterUrl = posterUrl,
+                    rating = null,
+                    year = year,
+                    tmdbId = tmdbId
                 )
                 showAddItemDialog = false
             }
@@ -233,55 +243,169 @@ fun ListItemCard(
     item: com.example.playshelf.data.MediaListItem,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    onRatingChange: (Int) -> Unit
 ) {
+    var showRatingDialog by remember { mutableStateOf(false) }
+    
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(4.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = "${item.genre} - ${when (item.type) {
-                        com.example.playshelf.data.MediaType.FILM -> "Film"
-                        com.example.playshelf.data.MediaType.SERIAL -> "Serial"
-                        com.example.playshelf.data.MediaType.GRA -> "Gra"
-                        com.example.playshelf.data.MediaType.MULTISEK -> "Mult"
-                    }}",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                if (item.isFavorite) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (item.posterUrl != null) {
+                        Image(
+                            painter = rememberAsyncImagePainter(item.posterUrl),
+                            contentDescription = item.title,
+                            modifier = Modifier
+                                .width(60.dp)
+                                .height(90.dp)
+                                .padding(end = 12.dp),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    
                     Text(
-                        text = "❤️ Ulubione",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
+                        text = item.title,
+                        style = MaterialTheme.typography.titleMedium
                     )
+                }
+                
+                Row {
+                    IconButton(onClick = onEdit) {
+                        Icon(Icons.Default.Edit, contentDescription = "Edytuj")
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = "Usuń")
+                    }
                 }
             }
             
-            Row {
-                IconButton(onClick = onToggleFavorite) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (item.year != null) {
+                    Text(
+                        text = item.year,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    IconButton(
+                        onClick = { showRatingDialog = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Star,
+                            contentDescription = "Oceń",
+                            tint = if (item.rating != null) Color(0xFFFFA500) else MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    if (item.rating != null) {
+                        Text(
+                            text = "${item.rating}/10",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color(0xFFFFA500)
+                        )
+                    }
+                }
+                
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.size(32.dp)
+                ) {
                     Icon(
                         imageVector = if (item.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
                         contentDescription = if (item.isFavorite) "Usuń z ulubionych" else "Dodaj do ulubionych",
-                        tint = if (item.isFavorite) Color.Red else MaterialTheme.colorScheme.onSurface
+                        tint = if (item.isFavorite) Color.Red else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-                IconButton(onClick = onEdit) {
-                    Icon(Icons.Default.Edit, contentDescription = "Edytuj")
+            }
+        }
+    }
+    
+    if (showRatingDialog) {
+        RatingDialog(
+            currentRating = item.rating,
+            onDismiss = { showRatingDialog = false },
+            onRatingSelected = { rating ->
+                onRatingChange(rating)
+                showRatingDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+fun RatingDialog(
+    currentRating: Int?,
+    onDismiss: () -> Unit,
+    onRatingSelected: (Int) -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Oceń",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(10) { rating ->
+                        val ratingValue = 10 - rating
+                        FilterChip(
+                            onClick = { onRatingSelected(ratingValue) },
+                            label = { Text("$ratingValue/10") },
+                            selected = currentRating == ratingValue,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Usuń")
+                
+                Spacer(modifier = Modifier.height(16.dp))
+                
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Anuluj")
                 }
             }
         }

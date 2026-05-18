@@ -40,4 +40,6 @@ class MediaListRepository(
     suspend fun deleteItem(item: MediaListItem) = mediaListItemDao.deleteItem(item)
     
     suspend fun deleteItemById(id: Long) = mediaListItemDao.deleteItemById(id)
+    
+    fun getAllFavoriteItems(): Flow<List<MediaListItem>> = mediaListItemDao.getAllFavoriteItems()
 }

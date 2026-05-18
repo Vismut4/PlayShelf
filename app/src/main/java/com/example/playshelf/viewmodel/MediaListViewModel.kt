@@ -1,21 +1,26 @@
 package com.example.playshelf.viewmodel
 
-import androidx.lifecycle.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import com.example.playshelf.data.MediaList
 import com.example.playshelf.data.MediaListItem
 import com.example.playshelf.data.MediaType
 import com.example.playshelf.repository.MediaListRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 class MediaListViewModel(private val repository: MediaListRepository) : ViewModel() {
     
-    val allLists: LiveData<List<MediaList>> = repository.getAllLists().asLiveData()
+    val allLists = repository.getAllLists()
     
-    private val _currentListItems = MutableLiveData<List<MediaListItem>>()
-    val currentListItems: LiveData<List<MediaListItem>> = _currentListItems
+    private val _currentListItems = MutableStateFlow<List<MediaListItem>>(emptyList())
+    val currentListItems: StateFlow<List<MediaListItem>> = _currentListItems.asStateFlow()
     
-    private val _selectedList = MutableLiveData<MediaList?>()
-    val selectedList: LiveData<MediaList?> = _selectedList
+    private val _selectedList = MutableStateFlow<MediaList?>(null)
+    val selectedList: StateFlow<MediaList?> = _selectedList.asStateFlow()
     
     fun selectList(list: MediaList) {
         _selectedList.value = list
@@ -63,7 +68,11 @@ class MediaListViewModel(private val repository: MediaListRepository) : ViewMode
         title: String,
         genre: String,
         type: MediaType,
-        isFavorite: Boolean
+        isFavorite: Boolean,
+        posterUrl: String? = null,
+        rating: Int? = null,
+        year: String? = null,
+        tmdbId: Int? = null
     ) {
         viewModelScope.launch {
             val item = MediaListItem(
@@ -71,7 +80,11 @@ class MediaListViewModel(private val repository: MediaListRepository) : ViewMode
                 title = title,
                 genre = genre,
                 type = type,
-                isFavorite = isFavorite
+                isFavorite = isFavorite,
+                posterUrl = posterUrl,
+                rating = rating,
+                year = year,
+                tmdbId = tmdbId
             )
             repository.insertItem(item)
             loadListItems(listId)
@@ -94,6 +107,11 @@ class MediaListViewModel(private val repository: MediaListRepository) : ViewMode
     
     fun toggleFavorite(item: MediaListItem) {
         val updatedItem = item.copy(isFavorite = !item.isFavorite)
+        updateListItem(updatedItem)
+    }
+    
+    fun updateRating(item: MediaListItem, rating: Int) {
+        val updatedItem = item.copy(rating = rating)
         updateListItem(updatedItem)
     }
 }
